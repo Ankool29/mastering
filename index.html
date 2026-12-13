@@ -37,8 +37,15 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 .lede{margin:6px 0 14px;color:var(--mute);font-size:15px;max-width:62ch}
 .tag{font-size:13px;color:var(--mute)}
+.hdr{display:flex;align-items:center;gap:10px;margin-left:auto}
+.help{width:32px;height:32px;min-width:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);font-weight:800;font-size:15px;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+.help:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen .help{position:absolute;top:10px;right:10px;border-color:#3b4043;color:#9ca29e}
+.tip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--acc);color:#141617;border-radius:14px;padding:12px 16px;margin:0 0 12px}
+.tip p{margin:0;flex:1 1 220px;font-weight:600}
+.tip .btn{background:#141617;color:#fff;border-color:#141617}.tip .x{background:transparent;color:#141617;border-color:#14161755}
 </style>
-<header><h1>Mastering de poche</h1><span class="tag num" id="srTag">Tout reste sur ton téléphone</span></header>
+<header><h1>Mastering de poche</h1><span class="hdr"><span class="tag num" id="srTag">Tout reste sur ton téléphone</span><button class="btn" id="guideBtn">Guide</button></span></header>
 <p class="lede">Ouvre un mix sans limiteur sur le bus master, règle chaque module à l’oreille en suivant les mesures, compare à une référence, exporte.</p>
 
 <style>
@@ -69,7 +76,8 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01e
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </style>
-<section class="screen" aria-label="Afficheur">
+<div class="tip" id="firstTip" hidden><p>Première fois ? Le guide explique chaque réglage en 10 minutes.</p><button class="btn" id="tipOpen">Ouvrir le guide</button><button class="btn x" id="tipClose">Plus tard</button></div>
+<section class="screen" aria-label="Afficheur" style="position:relative">
   <div class="read">
     <div class="big"><b class="num" id="lufsS">—</b><small>LUFS<br>court terme</small></div>
     <div class="stats num">
@@ -112,6 +120,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .mod::before{left:7px}.mod::after{right:7px}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;flex-wrap:wrap}
 h2{font-size:19px;margin:0;font-weight:800}
+.mh>h2{flex:1 1 0}
 h2 small{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
 .row{display:grid;grid-template-columns:8em minmax(0,1fr) 5.4em;gap:10px;align-items:center;min-height:46px}
 .row label{font-size:14px;color:var(--mute);cursor:pointer;line-height:1.2}
@@ -137,7 +146,7 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .tg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}.tg select{flex:1 1 200px}.tg .btn{flex:1 1 150px}
 @media(max-width:420px){.row{grid-template-columns:6.8em minmax(0,1fr) 5em;gap:8px}.row label{font-size:13px}}
 </style>
-<section class="mod">
+<section class="mod" id="cardPre">
   <div class="mh"><h2>Préréglages</h2></div>
   <div class="chips" id="presets"></div>
   <p class="hint">Point de départ : ils ne touchent ni au limiteur, ni au niveau visé. Touche le nom d’un réglage pour le remettre à sa valeur de départ.</p>
@@ -229,13 +238,13 @@ th:first-child,td:first-child{text-align:left;white-space:normal;color:var(--mut
   </div>
 </section>
 
-<section class="mod">
+<section class="mod" id="cardBilan">
   <div class="mh"><h2>Bilan</h2><button class="btn" id="ana" disabled>Analyser le master</button></div>
   <table><thead><tr><th>Mesure</th><th>Original</th><th>Master</th><th>Réf.</th></tr></thead><tbody id="tb"></tbody></table>
   <p class="hint" id="warn"></p>
 </section>
 
-<section class="mod">
+<section class="mod" id="cardExp">
   <div class="mh"><h2>Export</h2></div>
   <div class="tg">
     <select id="bits" aria-label="Format"><option value="24">WAV 24 bits</option><option value="16">WAV 16 bits</option><option value="32">WAV 32 bits flottant</option></select>
@@ -253,6 +262,201 @@ th:first-child,td:first-child{text-align:left;white-space:normal;color:var(--mut
 .dk .btn{flex:1 1 0}
 .status{max-width:760px;margin:6px auto 0;font-size:13px;color:var(--mute);min-height:1.3em}
 </style>
+
+<style>
+.guide{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.gtop{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.gbar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px)}
+.gbar h2{flex:1;font-size:22px}
+.gnav{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 8px}
+.gbody{max-width:760px;margin:0 auto;padding:8px max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
+.gbody section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px;scroll-margin-top:120px}
+.gbody h3{font-size:19px;margin:0 0 6px;line-height:1.2}
+.gbody p{margin:8px 0;max-width:65ch}
+.gbody ul,.gbody ol{margin:8px 0;padding-left:22px}.gbody li{margin:4px 0}
+.gbody dl{margin:8px 0}.gbody dt{font-weight:700;margin-top:10px}.gbody dd{margin:2px 0 0;color:var(--mute)}
+.gbody .go{margin-top:6px}
+.gbody b{font-weight:700}
+</style>
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gtop">
+    <div class="gbar"><h2 id="gTitle">Guide</h2><button class="btn on" id="guideClose">Fermer</button></div>
+    <div class="gnav"><div class="chips" id="gnav"></div></div>
+  </div>
+  <div class="gbody" id="gbody">
+
+<section id="g-start" data-t="Recette rapide"><h3>Recette rapide en 10 minutes</h3>
+<p>Ces étapes donnent un master propre sans toucher à la plupart des réglages.</p>
+<ol>
+<li>Ouvre ton morceau (« Ouvrir un morceau ») et appuie sur <b>Lecture</b>.</li>
+<li>Touche le préréglage <b>Neutre</b>, puis essaie <b>Chaleureux</b> ou <b>Brillant</b> et garde celui qui te plaît.</li>
+<li>Dans <b>Limiteur</b>, choisis le niveau visé : <b>−14 LUFS · streaming</b> pour Spotify ou YouTube.</li>
+<li>Touche <b>Régler le gain</b> et attends le message en bas de l’écran.</li>
+<li>Alterne <b>Master</b> et <b>Original</b> : le master doit sonner au moins aussi bien, pas seulement plus fort.</li>
+<li>Touche <b>Analyser le master</b> : la crête réelle doit être à −1,0 ou en dessous.</li>
+<li>Garde <b>WAV 24 bits</b> et <b>44,1 kHz</b>, puis touche <b>Exporter</b>.</li>
+</ol></section>
+
+<section id="g-avant" data-t="Avant de commencer"><h3>Avant de commencer</h3>
+<p>Le mastering est la dernière retouche d’un morceau déjà mixé : on équilibre le son, on le rend cohérent et on le met au bon volume. On ne refait pas le mix : un instrument trop fort se corrige dans Cubasis ou sur la MPC.</p>
+<ul>
+<li>Ton morceau en <b>WAV</b>, sans limiteur sur la sortie, avec des crêtes qui ne touchent pas 0 dB.</li>
+<li>Un <b>casque</b> ou de bonnes enceintes : le haut-parleur du téléphone ne rend presque pas les graves.</li>
+<li>Fais de <b>petits réglages</b> : 1 à 2 dB, c’est déjà beaucoup.</li>
+<li>Compare toujours <b>à volume égal</b> (case cochée par défaut) : un son plus fort paraît toujours meilleur.</li>
+</ul></section>
+
+<section id="g-screen" data-t="Afficheur"><h3>Étape 1 · Lire l’afficheur</h3>
+<dl>
+<dt>Gros chiffre orange (LUFS court terme)</dt><dd>Le volume perçu des 3 dernières secondes. Plus il est proche de 0, plus c’est fort.</dd>
+<dt>Momentané</dt><dd>Le même volume sur 0,4 seconde : il bouge vite.</dd>
+<dt>Intégré</dt><dd>Le volume moyen depuis le début de l’écoute. C’est lui qu’on compare à la cible.</dd>
+<dt>Crête réelle</dt><dd>Le point le plus haut du signal. Il doit rester sous −1 à la fin.</dd>
+<dt>Corrélation</dt><dd>+1 = mono, autour de 0,5 = belle stéréo, sous 0 = problème de phase (le son disparaît sur une enceinte mono).</dd>
+<dt>Forme d’onde</dt><dd>Touche-la pour te déplacer dans le morceau.</dd>
+<dt>Barres orange</dt><dd>De combien chaque module baisse le son en ce moment.</dd>
+<dt>Master · Original · Référence</dt><dd>Ton morceau traité, tel que tu l’as ouvert, ou le morceau de référence (étape 9).</dd>
+</dl></section>
+
+<section id="g-pre" data-t="Préréglages"><h3>Étape 2 · Choisir un point de départ</h3>
+<p>Un préréglage règle tous les modules d’un coup, sans toucher au limiteur ni au niveau visé. Garde celui qui va dans le bon sens, puis ajuste.</p>
+<dl>
+<dt>Neutre</dt><dd>Ton morceau sonne déjà bien : un peu de colle et le bon volume.</dd>
+<dt>Chaleureux</dt><dd>Un peu dur ou froid : plus de rondeur, aigus adoucis.</dd>
+<dt>Brillant</dt><dd>Terne ou étouffé : plus d’air, bas-médium allégé.</dd>
+<dt>Percutant</dt><dd>Manque d’impact : compression plus marquée, clipper.</dd>
+<dt>Club</dt><dd>Électro, musique de danse : graves serrés et en mono.</dd>
+<dt>Dense</dt><dd>Doit sonner épais : saturation, multibande, clipper.</dd>
+<dt>Large</dt><dd>Paraît étroit : stéréo élargie, graves gardés au centre.</dd>
+<dt>Doux</dt><dd>Acoustique ou calme : peu de compression, aigus adoucis.</dd>
+</dl>
+<p>Astuce : touche le nom d’un réglage (par exemple « Seuil ») pour le remettre à sa valeur de départ.</p></section>
+
+<section id="g-eq" data-t="Égaliseur"><h3>Étape 3 · L’égaliseur</h3>
+<p>Il corrige l’équilibre grave / médium / aigu, de 1 à 3 dB au maximum.</p>
+<ul>
+<li>De gauche à droite : des graves (20 Hz) aux aigus (20 kHz).</li>
+<li>Zone bleue : le spectre de ta musique pendant la lecture (ligne grise = avant traitement).</li>
+<li>Ligne orange : ce que fait l’égaliseur. Au-dessus de 0 on monte, en dessous on baisse.</li>
+<li>Points 1 à 7 : fais-en glisser un. Gauche-droite = fréquence, haut-bas = gain.</li>
+</ul>
+<dl>
+<dt>1 · Coupe-bas</dt><dd>Retire le grondement inaudible sous 25–35 Hz.</dd>
+<dt>2 · Graves (100 Hz)</dt><dd>Plus ou moins de corps et de poids.</dd>
+<dt>3 · Bas-médium (300 Hz)</dt><dd>Baisse de 1 dB si le son est boueux ou « carton ».</dd>
+<dt>4 · Médium (1,2 kHz)</dt><dd>Présence des voix et instruments : avec prudence.</dd>
+<dt>5 · Haut-médium (4 kHz)</dt><dd>Baisse si c’est agressif, monte si c’est lointain.</dd>
+<dt>6 · Aigus (10 kHz)</dt><dd>L’air et la brillance.</dd>
+<dt>7 · Coupe-haut</dt><dd>Rarement utile ; adoucit un son très sifflant.</dd>
+<dt>Largeur (Q)</dt><dd>Petit chiffre = zone large et douce. En mastering, reste entre 0,5 et 1,5.</dd>
+<dt>Canal</dt><dd>Stéréo agit sur tout ; Milieu sur le centre (voix, basse, grosse caisse) ; Côtés sur la gauche et la droite (réverbes, ambiances).</dd>
+<dt>Gain d’entrée</dt><dd>Baisse-le si le morceau arrive déjà très fort.</dd>
+</dl>
+<p>Méthode : baisse plutôt que monter, et compare souvent avec l’interrupteur « Actif ».</p></section>
+
+<section id="g-comp" data-t="Compresseur"><h3>Étape 4 · Le compresseur</h3>
+<p>Il rapproche les passages forts et faibles et « colle » les instruments. Vise une barre « Compresseur » entre 1 et 3 dB.</p>
+<dl>
+<dt>Seuil</dt><dd>Niveau à partir duquel il agit. Pars de −18 dB et baisse jusqu’à 1 à 2 dB de réduction.</dd>
+<dt>Ratio</dt><dd>Force de la compression : 1,5 à 2 : 1.</dd>
+<dt>Attaque</dt><dd>Temps avant d’agir. Lente (30 ms) = les coups de batterie restent percutants.</dd>
+<dt>Relâchement</dt><dd>Temps pour relâcher : 150 à 300 ms. Trop court, le son « pompe ».</dd>
+<dt>Genou</dt><dd>Transition douce (grand chiffre) ou franche : 6 dB.</dd>
+<dt>Compensation</dt><dd>Remonte le volume perdu ; inutile avec « Régler le gain ».</dd>
+<dt>Mix</dt><dd>50 % = compression parallèle, plus naturelle. Par défaut 100 %.</dd>
+<dt>Filtre détection</dt><dd>Empêche les graves de déclencher la compression (80 Hz).</dd>
+<dt>Détection</dt><dd>RMS = douce et musicale ; Crête = réagit aux pics.</dd>
+</dl>
+<p>Si le son devient plat ou « respire » avec la grosse caisse : remonte le seuil ou allonge le relâchement.</p></section>
+
+<section id="g-mb" data-t="Multibande"><h3>Étape 5 · Le multibande (facultatif)</h3>
+<p>Laisse-le éteint au début. Il sert quand une zone pose problème à certains moments, par exemple des graves qui débordent sur certaines notes.</p>
+<ul>
+<li><b>Coupure 1 et 2</b> : frontières entre Graves, Médiums et Aigus (150 Hz et 3 kHz).</li>
+<li><b>Graves / Médiums / Aigus</b> : choisis la bande, puis règle-la comme un compresseur.</li>
+<li><b>Solo</b> : n’écoute que la bande choisie. Pense à le désactiver ensuite.</li>
+</ul>
+<p>Exemple : basse envahissante → active, sélectionne Graves, baisse le seuil jusqu’à 2 à 3 dB de réduction.</p></section>
+
+<section id="g-st" data-t="Stéréo"><h3>Étape 6 · L’image stéréo</h3>
+<ul>
+<li><b>Largeur</b> : 100 % = inchangé, 0 % = mono. Reste entre 90 et 120 %.</li>
+<li><b>Graves en mono</b> : 100 à 150 Hz rend basse et grosse caisse plus solides (électro, club). « Off » pour l’acoustique.</li>
+</ul>
+<p>La corrélation doit rester au-dessus de 0 la plupart du temps.</p></section>
+
+<section id="g-sat" data-t="Saturation et clipper"><h3>Étape 7 · Saturation et clipper (facultatifs)</h3>
+<dl>
+<dt>Saturation douce · PurestDrive</dt><dd>Subtile, réchauffe le corps du son : 20 à 40 %.</dd>
+<dt>Saturation dense · Spiral</dt><dd>Plus épaisse, surtout sur les pics : 20 à 60 %.</dd>
+<dt>Clipper · Seuil / plafond</dt><dd>À 0 dB il rase tout ce qui dépasse le plafond ; à +3 dB seulement les gros pics. Commence à +1 dB.</dd>
+<dt>Clipper · Douceur</dt><dd>0 % = coupe franche, 100 % = arrondi. Commence à 50 %.</dd>
+</dl>
+<p>Bon équilibre : barre « Clipper » vers 1 à 2 dB sur les coups, barre « Limiteur » vers 1 à 3 dB.</p></section>
+
+<section id="g-lim" data-t="Limiteur"><h3>Étape 8 · Le limiteur et le niveau final</h3>
+<ol>
+<li>Choisis le niveau visé : <b>−14 LUFS</b> pour Spotify et YouTube (par défaut), <b>−16</b> pour Apple Music ou un podcast, <b>−10 ou −8</b> seulement pour de l’électro très forte.</li>
+<li>Touche <b>Régler le gain</b> : l’app trouve le gain qui atteint la cible.</li>
+<li>Écoute : si ça s’écrase ou si la barre « Limiteur » dépasse souvent 4 à 5 dB, vise moins fort ou active le clipper.</li>
+</ol>
+<dl>
+<dt>Plafond</dt><dd>Niveau que la sortie ne dépasse jamais. Garde −1,0 dBTP.</dd>
+<dt>Relâchement</dt><dd>50 à 150 ms. Plus long = plus doux, plus court = plus fort mais peut grésiller.</dd>
+</dl></section>
+
+<section id="g-ref" data-t="Référence"><h3>Étape 9 · Comparer avec une référence</h3>
+<p>Une référence est un morceau du même style dont le son te plaît.</p>
+<ol>
+<li>Dans <b>Référence</b>, touche <b>Charger…</b> : l’app affiche son niveau, sa dynamique et sa crête.</li>
+<li>En lecture, alterne <b>Master</b> et <b>Référence</b> (même volume) : compare graves, aigus, largeur, punch.</li>
+<li><b>Viser son niveau</b> règle ta cible sur la sienne ; touche ensuite « Régler le gain ».</li>
+<li><b>Correspondance tonale</b> rapproche ton équilibre du sien. Intensité 50 à 70 %, lissage 1/3 d’octave.</li>
+</ol>
+<p>La ligne jaune pointillée sur l’égaliseur montre l’écart : au-dessus de 0, la référence a plus d’énergie à cet endroit.</p></section>
+
+<section id="g-bilan" data-t="Vérifier et exporter"><h3>Étape 10 · Vérifier puis exporter</h3>
+<p>Touche <b>Analyser le master</b> dans le Bilan, puis vérifie :</p>
+<dl>
+<dt>Niveau intégré</dt><dd>À moins de 1 LU de la cible.</dd>
+<dt>Dynamique LRA</dt><dd>Pas plus de 3 à 4 LU sous l’original, sinon c’est trop écrasé.</dd>
+<dt>Crête réelle</dt><dd>−1,0 ou moins.</dd>
+<dt>PLR</dt><dd>8 dB ou plus pour un son qui respire ; sous 6 dB, c’est très compressé.</dd>
+</dl>
+<ul>
+<li><b>WAV 24 bits</b> : pour un distributeur ou pour le garder.</li>
+<li><b>WAV 16 bits</b> (qualité CD) : choisis « Dither TPDF + mise en forme du bruit ».</li>
+<li><b>WAV 32 bits flottant</b> : pour le retravailler dans Cubasis.</li>
+<li><b>44,1 kHz</b> pour la musique, <b>48 kHz</b> pour la vidéo.</li>
+</ul></section>
+
+<section id="g-lex" data-t="Lexique"><h3>Lexique</h3>
+<dl>
+<dt>dB</dt><dd>Unité de volume ; 1 dB est déjà audible.</dd>
+<dt>LUFS / LU</dt><dd>Volume perçu par l’oreille ; −14 LUFS est plus fort que −16. Un LU est un écart de 1 dB.</dd>
+<dt>Crête réelle (dBTP)</dt><dd>Le vrai point le plus haut, même entre deux échantillons.</dd>
+<dt>LRA</dt><dd>Écart entre passages calmes et forts : la dynamique.</dd>
+<dt>PLR</dt><dd>Écart entre la crête et le niveau moyen : le punch.</dd>
+<dt>Hz, kHz</dt><dd>Hauteur : 50 Hz grave profond, 1 kHz médium, 10 kHz aigu brillant.</dd>
+<dt>Mid / Side</dt><dd>Le centre de l’image stéréo et ce qui est sur les côtés.</dd>
+<dt>Dither</dt><dd>Léger bruit ajouté en 16 bits pour éviter une distorsion sur les sons très faibles.</dd>
+</dl></section>
+
+<section id="g-faq" data-t="Problèmes"><h3>Problèmes fréquents</h3>
+<dl>
+<dt>Pas de son</dt><dd>Monte le volume « Multimédia », touche Pause puis Lecture, lis le message en bas.</dd>
+<dt>Le master paraît moins bien</dt><dd>Vérifie « Comparer à volume égal », puis repars de Neutre.</dd>
+<dt>Le son pompe</dt><dd>Remonte le seuil du compresseur, allonge le relâchement ou baisse la cible.</dd>
+<dt>Le son est écrasé</dt><dd>Vise −14 au lieu de −10, active le clipper, baisse le ratio.</dd>
+<dt>Les graves débordent</dt><dd>Baisse le point 2, active « Graves en mono » vers 120 Hz, ou le multibande.</dd>
+<dt>C’est agressif</dt><dd>Baisse le point 5 de 1 à 2 dB, ou essaie Doux.</dd>
+<dt>« Cible hors d’atteinte »</dt><dd>Active le clipper ou vise un niveau moins fort.</dd>
+<dt>L’export est long</dt><dd>Normal : jusqu’à une minute pour 4 minutes de musique.</dd>
+</dl></section>
+
+  </div>
+</div>
+
 <div class="dock">
   <div class="dk"><button class="btn on" id="exp" disabled>Exporter</button><button class="btn" id="share" hidden>Partager</button></div>
   <div class="status" id="status" role="status">Ouvre un morceau ou essaie la démo.</div>
@@ -1083,7 +1287,44 @@ $('play').addEventListener('click', () => playing ? stop() : play());
 [['mM', 'M'], ['mO', 'O'], ['mR', 'R']].forEach(([id, m]) => $(id).addEventListener('click', () => { mode = m; ui(); setMon(); }));
 $('loop').addEventListener('click', () => { loopOn = !loopOn; if (playing) { const t = pos(); killSrc(); playing = false; offset = t; play(); } ui(); });
 $('match').addEventListener('change', setMon);
-document.addEventListener('keydown', e => { if (e.code === 'Space' && buf && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : play(); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && buf && $('guide').hidden && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : play(); } });
+
+
+/* ================= Guide ================= */
+const HELP = { screen: 'g-screen', cardPre: 'g-pre', cardEq: 'g-eq', cardComp: 'g-comp', cardMb: 'g-mb', cardSt: 'g-st', cardSat: 'g-sat', cardClip: 'g-sat', cardLim: 'g-lim', cardRef: 'g-ref', cardBilan: 'g-bilan', cardExp: 'g-bilan' };
+$('gnav').innerHTML = [...document.querySelectorAll('#gbody section')].map(s => `<button class="btn" data-g="${s.id}">${s.dataset.t}</button>`).join('');
+for (const id in HELP) {
+  const host = id === 'screen' ? document.querySelector('.screen') : $(id);
+  if (!host) continue;
+  const b = document.createElement('button'); b.className = 'help'; b.textContent = '?'; b.dataset.help = HELP[id]; b.setAttribute('aria-label', 'Aide sur ce module');
+  if (id === 'screen') host.appendChild(b); else host.querySelector('.mh h2').insertAdjacentElement('afterend', b);
+}
+let gBack = null;
+function openGuide(sec) {
+  gBack = document.activeElement;
+  $('guide').hidden = false; document.body.style.overflow = 'hidden';
+  const t = sec && $(sec);
+  if (t) t.scrollIntoView({ block: 'start' }); else $('guide').scrollTop = 0;
+  $('guideClose').focus({ preventScroll: true });
+  if (!inClaude) try { history.pushState({ guide: 1 }, ''); } catch (e) {}
+  try { localStorage.setItem('mastering.guideSeen', '1'); } catch (e) {}
+  $('firstTip').hidden = true;
+}
+function closeGuide(fromPop) {
+  if ($('guide').hidden) return;
+  $('guide').hidden = true; document.body.style.overflow = '';
+  if (gBack && gBack.focus) gBack.focus({ preventScroll: true });
+  if (!fromPop && !inClaude && history.state && history.state.guide) try { history.back(); } catch (e) {}
+}
+document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('[data-help]'); if (h) { e.preventDefault(); openGuide(h.dataset.help); } });
+$('gnav').addEventListener('click', e => { const g = e.target.dataset && e.target.dataset.g; if (g) $(g).scrollIntoView({ block: 'start' }); });
+$('guideBtn').addEventListener('click', () => openGuide());
+$('guideClose').addEventListener('click', () => closeGuide());
+$('tipOpen').addEventListener('click', () => openGuide('g-start'));
+$('tipClose').addEventListener('click', () => { $('firstTip').hidden = true; try { localStorage.setItem('mastering.guideSeen', '1'); } catch (e) {} });
+window.addEventListener('popstate', () => closeGuide(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuide(); });
+try { if (!localStorage.getItem('mastering.guideSeen')) $('firstTip').hidden = false; } catch (e) { $('firstTip').hidden = false; }
 
 renderEqPanel(); renderMbPanel(); syncUI(); ui(); report();
 if ('serviceWorker' in navigator && !inClaude && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
