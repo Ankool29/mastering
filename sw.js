@@ -1,5 +1,5 @@
 // Cache hors ligne : l'app fonctionne sans réseau une fois installée.
-const CACHE = 'mastering-v3';
+const CACHE = 'mastering-v4';
 const FILES = ['./', 'index.html', 'worklet.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
