@@ -1,0 +1,16 @@
+{
+  "name": "Mastering de poche",
+  "short_name": "Mastering",
+  "description": "Mastering audio dans le navigateur : égaliseur, compresseur, largeur stéréo, limiteur, mesure LUFS et export WAV.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e4e5e1",
+  "theme_color": "#e4e5e1",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
